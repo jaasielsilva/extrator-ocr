@@ -2,6 +2,9 @@ package com.example.demo.service;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,6 +15,7 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,6 +37,9 @@ public class PdfService {
     }
 
     public Documento extrairESalvar(MultipartFile file) throws Exception {
+
+        // 🛡️ NOVO: Validação de segurança antes de começar
+        validarArquivo(file);
 
         log.info("📥 Iniciando processamento do arquivo: {}", file.getOriginalFilename());
 
@@ -125,6 +132,37 @@ public class PdfService {
 
             log.error("❌ Erro ao processar arquivo", e);
             throw e;
+        }
+    }
+
+    // 🆕 NOVO: Método para buscar o histórico no banco
+    public List<Documento> listarHistorico() {
+        return repository.findAll();
+    }
+
+    // 🛡️ NOVO: Método de validação de arquivo
+    private void validarArquivo(MultipartFile arquivo) {
+        if (arquivo == null || arquivo.isEmpty()) {
+            throw new IllegalArgumentException("O arquivo não pode ser vazio.");
+        }
+
+        String contentType = arquivo.getContentType();
+        String filename = arquivo.getOriginalFilename();
+
+        List<String> mimeTypesPermitidos = Arrays.asList("application/pdf", "image/png", "image/jpeg", "image/jpg");
+
+        if (contentType == null || !mimeTypesPermitidos.contains(contentType)) {
+            throw new IllegalArgumentException("❌ Tipo de arquivo não suportado: " + contentType + ". Apenas PDF e imagens (PNG, JPG) são permitidos.");
+        }
+
+        if (filename == null) {
+            throw new IllegalArgumentException("❌ Nome do arquivo inválido.");
+        }
+
+        String lowerFilename = filename.toLowerCase();
+        if (!lowerFilename.endsWith(".pdf") && !lowerFilename.endsWith(".png")
+                && !lowerFilename.endsWith(".jpg") && !lowerFilename.endsWith(".jpeg")) {
+            throw new IllegalArgumentException("❌ Extensão de arquivo inválida. Use apenas .pdf, .png ou .jpg.");
         }
     }
 
@@ -235,5 +273,18 @@ public class PdfService {
                 .replaceAll("(CARTEIRA DE IDENTIDADE)", "")
                 .replaceAll("\\s{2,}", "\n") // quebra linhas corretamente
                 .trim();
+    }
+
+    // 🆕 NOVO: Método assíncrono que roda em background
+    @Async
+    public CompletableFuture<Documento> processarEmBackground(MultipartFile file) {
+        try {
+            // Chama o método existente que já faz todo o trabalho
+            Documento doc = extrairESalvar(file);
+            return CompletableFuture.completedFuture(doc);
+        } catch (Exception e) {
+            log.error("❌ Erro no processamento assíncrono", e);
+            return CompletableFuture.failedFuture(e);
+        }
     }
 }

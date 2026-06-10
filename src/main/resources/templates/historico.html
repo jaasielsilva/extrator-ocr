@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Documentos</title>
+    <!-- Bootstrap para deixar a tabela bonita -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-5">
+
+    <h2 class="mb-4">📜 Histórico de Documentos Processados</h2>
+    
+    <a href="/" class="btn btn-secondary mb-3">⬅️ Voltar para o Upload</a>
+
+    <!-- Mensagem se o banco estiver vazio -->
+    <div th:if="${#lists.isEmpty(documentos)}" class="alert alert-info mt-3">
+        Nenhum documento foi processado ainda. Faça o upload do primeiro!
+    </div>
+
+    <!-- Tabela com os documentos (Só aparece se tiver documentos) -->
+    <table class="table table-striped table-hover mt-3" th:unless="${#lists.isEmpty(documentos)}">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Nome do Arquivo</th>
+                <th>Nome Extraído</th>
+                <th>CPF</th>
+                <th>RG</th>
+                <th>Data de Nascimento</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- O Thymeleaf repete essa linha para cada documento -->
+            <tr th:each="doc : ${documentos}">
+                <td th:text="${doc.id}"></td>
+                <td th:text="${doc.nomeArquivo}"></td>
+                <td th:text="${doc.nomeCompleto}"></td>
+                <td th:text="${doc.cpf}"></td>
+                <td th:text="${doc.rg}"></td>
+                <td th:text="${doc.dataNascimento}"></td>
+            </tr>
+        </tbody>
+    </table>
+
+</body>
+</html>
